@@ -8,13 +8,14 @@ progres bergaya kolom stratigrafi).
 ## Stack
 
 - **Next.js 16** (App Router, TypeScript, Server Actions)
-- **Prisma 7** + **SQLite** (driver adapter `better-sqlite3`) — mudah di-host
-  sendiri tanpa server database terpisah; dapat dipindah ke PostgreSQL dengan
-  mengganti datasource provider bila skala bertambah
+- **Prisma 7** + **PostgreSQL** (driver adapter `@prisma/adapter-pg`) — jalan di
+  Neon, Vercel Postgres, Supabase, atau Postgres mana pun
 - **NextAuth.js (Auth.js) v5** — autentikasi berbasis kredensial (email/NIM/NIP
   + kata sandi), sesi JWT, kontrol akses berbasis peran
 - **Tailwind CSS v4** — desain token warna/tipografi mengikuti prototipe
-- File materi/tugas/foto profil disimpan lokal di `public/uploads/`
+- File materi/tugas/foto profil disimpan di **Vercel Blob**
+  (`@vercel/blob`) — tidak bergantung pada filesystem lokal, aman untuk
+  deployment serverless
 
 ## Peran Pengguna
 
@@ -27,6 +28,18 @@ progres bergaya kolom stratigrafi).
 
 ## Menjalankan Secara Lokal
 
+Butuh database PostgreSQL (lokal, Docker, atau Neon/Vercel Postgres gratis
+untuk development). Buat `.env` berisi:
+
+```bash
+DATABASE_URL="postgresql://user:password@localhost:5432/stratalms"
+AUTH_SECRET="$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")"
+# Opsional untuk mencoba upload file secara lokal (lihat bagian Vercel Blob di bawah):
+# BLOB_READ_WRITE_TOKEN="vercel_blob_rw_..."
+```
+
+Lalu jalankan:
+
 ```bash
 npm install
 npx prisma migrate dev
@@ -34,14 +47,7 @@ npx prisma db seed
 npm run dev
 ```
 
-Buka http://localhost:3000. `.env` (dibuat otomatis oleh `prisma init` saat
-setup awal) berisi `DATABASE_URL` dan `AUTH_SECRET` — pastikan keduanya ada
-sebelum menjalankan server:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-# tempel hasilnya sebagai AUTH_SECRET di .env
-```
+Buka http://localhost:3000.
 
 ### Akun Demo (setelah `prisma db seed`)
 
@@ -118,15 +124,58 @@ src/app/api/                  Route handler (NextAuth, ekspor Excel, template im
   per angkatan) → Excel multi-sheet (`/nilai`, tombol "Ekspor Laporan Akreditasi")
 - **Template import** → Excel (`/admin/import`, tombol "Unduh Template")
 
+## Deploy ke Vercel
+
+Aplikasi ini siap deploy ke Vercel: `package.json` sudah punya script
+`vercel-build` (`prisma generate && prisma migrate deploy && next build`)
+yang otomatis dijalankan Vercel — jadi migrasi database ter-apply setiap
+kali deploy, tanpa langkah manual tambahan.
+
+**Environment variables yang wajib diisi di Project Settings → Environment Variables:**
+
+| Variabel | Sumber | Keterangan |
+|---|---|---|
+| `DATABASE_URL` | Otomatis dari integrasi Postgres (lihat di bawah) | Connection string PostgreSQL |
+| `AUTH_SECRET` | Generate manual | `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+| `BLOB_READ_WRITE_TOKEN` | Otomatis dari integrasi Blob (lihat di bawah) | Untuk upload materi/tugas/foto profil |
+
+### Langkah yang perlu dilakukan sendiri di dashboard Vercel
+
+1. **Buat/hubungkan database Postgres** — buka tab **Storage** pada project
+   Vercel, pilih **Create Database** → **Neon** (atau Vercel Postgres/Supabase,
+   semua kompatibel karena memakai driver adapter `pg` standar) → ikuti
+   wizard-nya. Setelah dibuat, hubungkan ("Connect") ke project ini — Vercel
+   otomatis mengisi `DATABASE_URL` di Environment Variables. Pastikan namanya
+   persis `DATABASE_URL` (beberapa integrasi memakai nama seperti
+   `POSTGRES_URL` — tinggal tambahkan alias `DATABASE_URL` dengan nilai yang
+   sama bila perlu).
+2. **Buat Blob store untuk upload file** — masih di tab **Storage**, pilih
+   **Create Database** → **Blob**, lalu hubungkan ke project ini. Vercel
+   otomatis mengisi `BLOB_READ_WRITE_TOKEN`.
+3. **Tambahkan `AUTH_SECRET`** — generate nilainya (perintah di tabel atas),
+   lalu tambahkan manual sebagai Environment Variable baru.
+4. **Redeploy** setelah ketiga variabel di atas terisi, supaya build
+   berikutnya memakai konfigurasi lengkap (Deployments → menu **⋯** pada
+   deployment terakhir → **Redeploy**).
+5. **(Opsional) Hubungkan repo GitHub** untuk auto-deploy setiap `git push` —
+   di Project Settings → Git, hubungkan ke repo
+   `maharani-widara/LMS-Tambang-polibali`, atau import ulang project lewat
+   **Add New → Project → Import Git Repository** bila project belum
+   terhubung ke Git sejak awal.
+
+Setelah database & Blob terhubung dan `AUTH_SECRET` terisi, deployment akan
+otomatis menjalankan migrasi dan aplikasi siap dipakai — tidak perlu
+menjalankan seed di production kecuali Anda memang ingin data contoh (bisa
+dijalankan sekali dari mesin lokal dengan `DATABASE_URL` production:
+`npx prisma db seed`, atau buat akun pertama secara manual lewat halaman
+import data/admin).
+
 ## Catatan Produksi
 
-- Ganti `DATABASE_URL` ke PostgreSQL bila jumlah pengguna/data bertambah
-  signifikan (skema Prisma kompatibel, tinggal ganti `provider` &
-  driver adapter).
-- File upload saat ini disimpan di filesystem lokal (`public/uploads`) —
-  pastikan volume disk persisten saat deploy, atau alihkan ke object storage
-  bila dibutuhkan.
-- Lakukan backup berkala pada `dev.db` (atau database produksi).
+- Karena file diserahkan ke Vercel Blob, tidak ada lagi ketergantungan pada
+  filesystem lokal — aman untuk lingkungan serverless yang stateless.
+- Lakukan backup berkala pada database Postgres produksi (Neon/Vercel
+  Postgres menyediakan point-in-time recovery bawaan tergantung plan).
 - Paket `xlsx` (SheetJS) memiliki kerawanan yang belum ada perbaikan resmi
   dari pihak upstream (lihat `npm audit`). Fitur ini hanya dapat diakses
   Admin (import data & template) sehingga eksposur terbatas pada pengguna
