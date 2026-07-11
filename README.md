@@ -172,6 +172,23 @@ import data/admin).
 
 ## Catatan Produksi
 
+- **Jangan tambahkan environment variable `NEXTAUTH_URL` atau `AUTH_URL` di
+  Vercel.** Aplikasi ini memakai `trustHost: true` supaya NextAuth
+  mendeteksi domain secara dinamis dari request — kalau salah satu variabel
+  itu ter-set (mis. ke `http://localhost:3000` karena kebiasaan dari
+  tutorial lama atau ter-copy tanpa sengaja), NextAuth akan memakainya untuk
+  membangun URL redirect alih-alih domain asli, yang menyebabkan loop
+  redirect tak berujung antara `/login` dan `/dashboard`. `src/proxy.ts`
+  sudah dibuat tahan terhadap kasus ini (redirect selalu dibangun dari
+  header `Host`/`X-Forwarded-Host` request, bukan dari konfigurasi
+  NextAuth), tapi tetap paling aman untuk tidak menambahkan variabel
+  tersebut sama sekali.
+- Bila integrasi Postgres Anda menyediakan connection string **pooled**
+  (lewat PgBouncer, biasa dipakai Neon/Vercel Postgres secara default) dan
+  **unpooled/direct** secara terpisah, pertimbangkan memakai yang direct
+  untuk `DATABASE_URL` bila suatu saat `prisma migrate deploy` gagal
+  mendapatkan advisory lock saat build — ini keterbatasan umum PgBouncer
+  dalam mode transaksi, bukan bug di aplikasi ini.
 - Karena file diserahkan ke Vercel Blob, tidak ada lagi ketergantungan pada
   filesystem lokal — aman untuk lingkungan serverless yang stateless.
 - Lakukan backup berkala pada database Postgres produksi (Neon/Vercel
