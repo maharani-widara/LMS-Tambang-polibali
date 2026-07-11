@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  --color-bg: #f1efe9;
+  --color-panel: #ffffff;
+  --color-ink: #20262b;
+  --color-ink-soft: #5b6670;
+  --color-slate: #25333b;
+  --color-slate-soft: #3a4a54;
+  --color-amber: #b9711f;
+  --color-amber-soft: #efdcc2;
+  --color-moss: #4c6b52;
+  --color-clay: #9b4a3b;
+  --color-sand: #c9a65c;
+  --color-coal: #2e2e2e;
+  --color-line: #ddd8cc;
+}
+
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-panel: var(--color-panel);
+  --color-ink: var(--color-ink);
+  --color-ink-soft: var(--color-ink-soft);
+  --color-slate: var(--color-slate);
+  --color-slate-soft: var(--color-slate-soft);
+  --color-amber: var(--color-amber);
+  --color-amber-soft: var(--color-amber-soft);
+  --color-moss: var(--color-moss);
+  --color-clay: var(--color-clay);
+  --color-sand: var(--color-sand);
+  --color-coal: var(--color-coal);
+  --color-line: var(--color-line);
+  --font-display: var(--font-space-grotesk);
+  --font-sans: var(--font-inter);
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+@layer components {
+  .input {
+    @apply w-full rounded-md border border-line bg-panel px-3 py-2.5 text-sm text-ink outline-none transition-colors focus:border-amber;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 6px;
+}

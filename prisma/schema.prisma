@@ -1,0 +1,808 @@
+// StrataLMS — LMS D-III Teknik Pertambangan
+// Prisma schema covering Phase 1-3 entities from PRD.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ---------------------------------------------------------------------------
+// Auth & people
+// ---------------------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  KAPRODI
+  DOSEN
+  MAHASISWA
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         Role
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  dosen      Dosen?
+  mahasiswa  Mahasiswa?
+
+  notifikasi       Notifikasi[]
+  pengumuman       Pengumuman[]        @relation("PengumumanAuthor")
+  kalenderEvent    KalenderEvent[]     @relation("KalenderEventAuthor")
+  forumThreads     ForumThread[]       @relation("ForumThreadAuthor")
+  forumPosts       ForumPost[]         @relation("ForumPostAuthor")
+  activityLogs     ActivityLog[]
+  importBatches    ImportBatch[]
+
+  @@map("users")
+}
+
+model Angkatan {
+  id        String   @id @default(cuid())
+  tahun     Int      @unique
+  label     String
+  createdAt DateTime @default(now())
+
+  mahasiswa Mahasiswa[]
+
+  @@map("angkatan")
+}
+
+model Dosen {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  nip       String   @unique
+  namaLengkap String
+  noHp      String?
+  fotoUrl   String?
+  createdAt DateTime @default(now())
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kelasDiampu      Kelas[]           @relation("KelasDosen")
+  mahasiswaBimbingAkademik Mahasiswa[] @relation("DosenPA")
+  bimbinganTA      BimbinganTA[]     @relation("DosenPembimbingTA")
+  bimbinganPKL     BimbinganPKL[]    @relation("DosenPembimbingPKL")
+  sesiTA           SesiBimbinganTA[]
+  sesiPKL          SesiBimbinganPKL[]
+
+  @@map("dosen")
+}
+
+model Mahasiswa {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  nim             String   @unique
+  namaLengkap     String
+  angkatanId      String
+  semesterSaatIni Int      @default(1)
+  statusAktif     Boolean  @default(true)
+  noHp            String?
+  fotoUrl         String?
+  dosenPaId       String?
+  createdAt       DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  angkatan  Angkatan  @relation(fields: [angkatanId], references: [id])
+  dosenPA   Dosen?    @relation("DosenPA", fields: [dosenPaId], references: [id])
+
+  enrollments      KelasEnrollment[]
+  materiProgress   MateriProgress[]
+  tugasSubmissions TugasSubmission[]
+  kuisAttempts     KuisAttempt[]
+  presensi         Presensi[]
+  nilai            Nilai[]
+  kelompokAnggota  KelompokAnggota[]
+  bimbinganTA      BimbinganTA[]
+  bimbinganPKL     BimbinganPKL[]
+  surveiResponden  SurveiResponden[]
+  activityLogs     ActivityLog[]
+
+  @@map("mahasiswa")
+}
+
+// ---------------------------------------------------------------------------
+// Course structure
+// ---------------------------------------------------------------------------
+
+model MataKuliah {
+  id        String   @id @default(cuid())
+  kode      String   @unique
+  nama      String
+  sks       Int
+  semester  Int
+  createdAt DateTime @default(now())
+
+  kelas Kelas[]
+
+  @@map("mata_kuliah")
+}
+
+model Kelas {
+  id            String   @id @default(cuid())
+  mataKuliahId  String
+  dosenId       String
+  tahunAjaran   String // contoh: "2026/2027"
+  semesterEnum  String // "Ganjil" | "Genap"
+  kapasitas     Int      @default(40)
+  createdAt     DateTime @default(now())
+
+  mataKuliah MataKuliah @relation(fields: [mataKuliahId], references: [id])
+  dosen      Dosen      @relation("KelasDosen", fields: [dosenId], references: [id])
+
+  pertemuan    Pertemuan[]
+  enrollments  KelasEnrollment[]
+  tugas        Tugas[]
+  kuis         Kuis[]
+  soalBank     Soal[]
+  cpmk         Cpmk[]
+  nilai        Nilai[]
+  pengumuman   Pengumuman[]
+  kalenderEvent KalenderEvent[]
+  kelompok     Kelompok[]
+  forumThreads ForumThread[]
+  survei       SurveiEvaluasi[]
+  activityLogs ActivityLog[]
+
+  @@map("kelas")
+}
+
+model KelasEnrollment {
+  id          String   @id @default(cuid())
+  kelasId     String
+  mahasiswaId String
+  createdAt   DateTime @default(now())
+
+  kelas     Kelas     @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  mahasiswa Mahasiswa @relation(fields: [mahasiswaId], references: [id], onDelete: Cascade)
+
+  @@unique([kelasId, mahasiswaId])
+  @@map("kelas_enrollment")
+}
+
+model Pertemuan {
+  id             String   @id @default(cuid())
+  kelasId        String
+  nomor          Int
+  judul          String
+  tanggal        DateTime?
+  videoConfLink  String?
+  videoConfLabel String?
+  createdAt      DateTime @default(now())
+
+  kelas    Kelas      @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  materi   Materi[]
+  tugas    Tugas[]
+  kuis     Kuis[]
+  presensi Presensi[]
+
+  @@unique([kelasId, nomor])
+  @@map("pertemuan")
+}
+
+model Materi {
+  id           String   @id @default(cuid())
+  pertemuanId  String
+  judul        String
+  fileUrl      String?
+  fileName     String?
+  wajibDibaca  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  pertemuan Pertemuan        @relation(fields: [pertemuanId], references: [id], onDelete: Cascade)
+  progress  MateriProgress[]
+
+  @@map("materi")
+}
+
+model MateriProgress {
+  id          String   @id @default(cuid())
+  materiId    String
+  mahasiswaId String
+  dibaca      Boolean  @default(false)
+  dibacaAt    DateTime?
+
+  materi    Materi    @relation(fields: [materiId], references: [id], onDelete: Cascade)
+  mahasiswa Mahasiswa @relation(fields: [mahasiswaId], references: [id], onDelete: Cascade)
+
+  @@unique([materiId, mahasiswaId])
+  @@map("materi_progress")
+}
+
+// ---------------------------------------------------------------------------
+// Tugas (individu & kelompok)
+// ---------------------------------------------------------------------------
+
+enum TipeTugas {
+  INDIVIDU
+  KELOMPOK
+}
+
+model Tugas {
+  id           String    @id @default(cuid())
+  kelasId      String
+  pertemuanId  String?
+  judul        String
+  deskripsi    String
+  tipe         TipeTugas @default(INDIVIDU)
+  deadline     DateTime
+  createdAt    DateTime  @default(now())
+
+  kelas     Kelas      @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  pertemuan Pertemuan? @relation(fields: [pertemuanId], references: [id])
+
+  rubrik      RubrikKriteria[]
+  submissions TugasSubmission[]
+  cpmkMap     TugasCpmk[]
+
+  @@map("tugas")
+}
+
+model RubrikKriteria {
+  id        String @id @default(cuid())
+  tugasId   String
+  nama      String
+  skorMaks  Int    @default(100)
+  urutan    Int    @default(0)
+
+  tugas     Tugas               @relation(fields: [tugasId], references: [id], onDelete: Cascade)
+  skorItems SubmissionSkorItem[]
+
+  @@map("rubrik_kriteria")
+}
+
+model Kelompok {
+  id        String   @id @default(cuid())
+  kelasId   String
+  nama      String
+  createdAt DateTime @default(now())
+
+  kelas     Kelas             @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  anggota   KelompokAnggota[]
+  submissions TugasSubmission[]
+
+  @@map("kelompok")
+}
+
+model KelompokAnggota {
+  id          String @id @default(cuid())
+  kelompokId  String
+  mahasiswaId String
+
+  kelompok  Kelompok  @relation(fields: [kelompokId], references: [id], onDelete: Cascade)
+  mahasiswa Mahasiswa @relation(fields: [mahasiswaId], references: [id], onDelete: Cascade)
+
+  @@unique([kelompokId, mahasiswaId])
+  @@map("kelompok_anggota")
+}
+
+model TugasSubmission {
+  id           String    @id @default(cuid())
+  tugasId      String
+  mahasiswaId  String?
+  kelompokId   String?
+  fileUrl      String?
+  fileName     String?
+  catatan      String?
+  submittedAt  DateTime  @default(now())
+  terlambat    Boolean   @default(false)
+  nilaiAkhir   Float?
+  feedback     String?
+  dinilaiAt    DateTime?
+
+  tugas     Tugas      @relation(fields: [tugasId], references: [id], onDelete: Cascade)
+  mahasiswa Mahasiswa? @relation(fields: [mahasiswaId], references: [id])
+  kelompok  Kelompok?  @relation(fields: [kelompokId], references: [id])
+
+  skorItems SubmissionSkorItem[]
+
+  @@map("tugas_submission")
+}
+
+model SubmissionSkorItem {
+  id             String @id @default(cuid())
+  submissionId   String
+  rubrikKriteriaId String
+  skor           Float
+
+  submission     TugasSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  rubrikKriteria RubrikKriteria  @relation(fields: [rubrikKriteriaId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, rubrikKriteriaId])
+  @@map("submission_skor_item")
+}
+
+// ---------------------------------------------------------------------------
+// Kuis / bank soal
+// ---------------------------------------------------------------------------
+
+enum TipeSoal {
+  PILIHAN_GANDA
+  ESAI
+}
+
+model Soal {
+  id            String   @id @default(cuid())
+  kelasId       String
+  tipe          TipeSoal
+  pertanyaan    String
+  pilihan       String?  // JSON string array untuk PG
+  jawabanBenar  String?  // index/teks jawaban benar untuk PG
+  bobot         Int      @default(10)
+  createdAt     DateTime @default(now())
+
+  kelas    Kelas       @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  kuisSoal KuisSoal[]
+  jawaban  KuisJawaban[]
+  cpmkMap  SoalCpmk[]
+
+  @@map("soal")
+}
+
+model Kuis {
+  id            String    @id @default(cuid())
+  kelasId       String
+  pertemuanId   String?
+  judul         String
+  waktuMulai    DateTime
+  waktuSelesai  DateTime
+  durasiMenit   Int       @default(30)
+  maksPercobaan Int       @default(1)
+  createdAt     DateTime  @default(now())
+
+  kelas     Kelas      @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  pertemuan Pertemuan? @relation(fields: [pertemuanId], references: [id])
+
+  soal    KuisSoal[]
+  attempt KuisAttempt[]
+
+  @@map("kuis")
+}
+
+model KuisSoal {
+  id      String @id @default(cuid())
+  kuisId  String
+  soalId  String
+  urutan  Int    @default(0)
+
+  kuis Kuis @relation(fields: [kuisId], references: [id], onDelete: Cascade)
+  soal Soal @relation(fields: [soalId], references: [id], onDelete: Cascade)
+
+  @@unique([kuisId, soalId])
+  @@map("kuis_soal")
+}
+
+model KuisAttempt {
+  id          String    @id @default(cuid())
+  kuisId      String
+  mahasiswaId String
+  percobaanKe Int       @default(1)
+  mulaiAt     DateTime  @default(now())
+  selesaiAt   DateTime?
+  skor        Float?
+
+  kuis      Kuis          @relation(fields: [kuisId], references: [id], onDelete: Cascade)
+  mahasiswa Mahasiswa     @relation(fields: [mahasiswaId], references: [id], onDelete: Cascade)
+  jawaban   KuisJawaban[]
+
+  @@map("kuis_attempt")
+}
+
+model KuisJawaban {
+  id             String   @id @default(cuid())
+  attemptId      String
+  soalId         String
+  jawabanText    String?
+  benar          Boolean?
+  skor           Float?
+  dinilaiManual  Boolean  @default(false)
+
+  attempt KuisAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  soal    Soal        @relation(fields: [soalId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, soalId])
+  @@map("kuis_jawaban")
+}
+
+// ---------------------------------------------------------------------------
+// Presensi
+// ---------------------------------------------------------------------------
+
+enum StatusPresensi {
+  HADIR
+  IZIN
+  SAKIT
+  ALPA
+}
+
+model Presensi {
+  id          String         @id @default(cuid())
+  pertemuanId String
+  mahasiswaId String
+  status      StatusPresensi @default(ALPA)
+  dicatatAt   DateTime       @default(now())
+
+  pertemuan Pertemuan @relation(fields: [pertemuanId], references: [id], onDelete: Cascade)
+  mahasiswa Mahasiswa @relation(fields: [mahasiswaId], references: [id], onDelete: Cascade)
+
+  @@unique([pertemuanId, mahasiswaId])
+  @@map("presensi")
+}
+
+// ---------------------------------------------------------------------------
+// CPL / CPMK
+// ---------------------------------------------------------------------------
+
+model Cpl {
+  id        String   @id @default(cuid())
+  kode      String   @unique
+  deskripsi String
+  createdAt DateTime @default(now())
+
+  cpmkMap CpmkCpl[]
+
+  @@map("cpl")
+}
+
+model Cpmk {
+  id        String   @id @default(cuid())
+  kelasId   String
+  kode      String
+  deskripsi String
+  createdAt DateTime @default(now())
+
+  kelas    Kelas       @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  cplMap   CpmkCpl[]
+  tugasMap TugasCpmk[]
+  soalMap  SoalCpmk[]
+
+  @@unique([kelasId, kode])
+  @@map("cpmk")
+}
+
+model CpmkCpl {
+  id      String @id @default(cuid())
+  cpmkId  String
+  cplId   String
+  bobot   Float  @default(1)
+
+  cpmk Cpmk @relation(fields: [cpmkId], references: [id], onDelete: Cascade)
+  cpl  Cpl  @relation(fields: [cplId], references: [id], onDelete: Cascade)
+
+  @@unique([cpmkId, cplId])
+  @@map("cpmk_cpl")
+}
+
+model TugasCpmk {
+  id      String @id @default(cuid())
+  tugasId String
+  cpmkId  String
+  bobot   Float  @default(1)
+
+  tugas Tugas @relation(fields: [tugasId], references: [id], onDelete: Cascade)
+  cpmk  Cpmk  @relation(fields: [cpmkId], references: [id], onDelete: Cascade)
+
+  @@unique([tugasId, cpmkId])
+  @@map("tugas_cpmk")
+}
+
+model SoalCpmk {
+  id     String @id @default(cuid())
+  soalId String
+  cpmkId String
+  bobot  Float  @default(1)
+
+  soal Soal @relation(fields: [soalId], references: [id], onDelete: Cascade)
+  cpmk Cpmk @relation(fields: [cpmkId], references: [id], onDelete: Cascade)
+
+  @@unique([soalId, cpmkId])
+  @@map("soal_cpmk")
+}
+
+model Nilai {
+  id          String   @id @default(cuid())
+  kelasId     String
+  mahasiswaId String
+  nilaiAkhir  Float?
+  huruf       String?
+  updatedAt   DateTime @updatedAt
+
+  kelas     Kelas     @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  mahasiswa Mahasiswa @relation(fields: [mahasiswaId], references: [id], onDelete: Cascade)
+
+  @@unique([kelasId, mahasiswaId])
+  @@map("nilai")
+}
+
+// ---------------------------------------------------------------------------
+// Pengumuman, kalender, notifikasi, forum, log
+// ---------------------------------------------------------------------------
+
+model Pengumuman {
+  id        String   @id @default(cuid())
+  kelasId   String?
+  judul     String
+  isi       String
+  authorId  String
+  createdAt DateTime @default(now())
+
+  kelas  Kelas? @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  author User   @relation("PengumumanAuthor", fields: [authorId], references: [id])
+
+  @@map("pengumuman")
+}
+
+enum TipeAgenda {
+  KULIAH
+  DEADLINE_TUGAS
+  KUIS
+  UTS
+  UAS
+  LIBUR
+  YUDISIUM
+  LAINNYA
+}
+
+model KalenderEvent {
+  id             String     @id @default(cuid())
+  kelasId        String?
+  judul          String
+  tipe           TipeAgenda @default(LAINNYA)
+  tanggalMulai   DateTime
+  tanggalSelesai DateTime?
+  deskripsi      String?
+  authorId       String
+  createdAt      DateTime   @default(now())
+
+  kelas  Kelas? @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  author User   @relation("KalenderEventAuthor", fields: [authorId], references: [id])
+
+  @@map("kalender_event")
+}
+
+enum TipeNotifikasi {
+  TUGAS_BARU
+  DEADLINE
+  KUIS_DIBUKA
+  NILAI_FEEDBACK
+  PENGUMUMAN
+  JADWAL
+  FORUM
+  BIMBINGAN
+  LAINNYA
+}
+
+model Notifikasi {
+  id        String         @id @default(cuid())
+  userId    String
+  judul     String
+  pesan     String
+  tipe      TipeNotifikasi @default(LAINNYA)
+  link      String?
+  dibaca    Boolean        @default(false)
+  createdAt DateTime       @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifikasi")
+}
+
+model ForumThread {
+  id        String   @id @default(cuid())
+  kelasId   String
+  judul     String
+  authorId  String
+  createdAt DateTime @default(now())
+
+  kelas  Kelas       @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  author User        @relation("ForumThreadAuthor", fields: [authorId], references: [id])
+  posts  ForumPost[]
+
+  @@map("forum_thread")
+}
+
+model ForumPost {
+  id        String   @id @default(cuid())
+  threadId  String
+  authorId  String
+  isi       String
+  createdAt DateTime @default(now())
+
+  thread ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author User        @relation("ForumPostAuthor", fields: [authorId], references: [id])
+
+  @@map("forum_post")
+}
+
+enum TipeActivity {
+  AKSES_MATERI
+  SUBMIT_TUGAS
+  KERJAKAN_KUIS
+  FORUM_POST
+  LOGIN
+}
+
+model ActivityLog {
+  id          String       @id @default(cuid())
+  userId      String
+  mahasiswaId String?
+  kelasId     String?
+  tipe        TipeActivity
+  deskripsi   String
+  createdAt   DateTime     @default(now())
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mahasiswa Mahasiswa? @relation(fields: [mahasiswaId], references: [id])
+  kelas     Kelas?     @relation(fields: [kelasId], references: [id])
+
+  @@map("activity_log")
+}
+
+model ImportBatch {
+  id             String   @id @default(cuid())
+  tipe           String   // MAHASISWA | DOSEN | MATA_KULIAH
+  fileName       String
+  totalRows      Int      @default(0)
+  successRows    Int      @default(0)
+  errorRows      Int      @default(0)
+  uploadedById   String
+  createdAt      DateTime @default(now())
+
+  uploadedBy User @relation(fields: [uploadedById], references: [id])
+
+  @@map("import_batch")
+}
+
+// ---------------------------------------------------------------------------
+// Bimbingan TA & PKL (Phase 3)
+// ---------------------------------------------------------------------------
+
+enum StatusBimbingan {
+  DIAJUKAN
+  DISETUJUI
+  DITOLAK
+  BERJALAN
+  SELESAI
+}
+
+model BimbinganTA {
+  id                String          @id @default(cuid())
+  mahasiswaId       String
+  judul             String
+  abstraksi         String?
+  dosenPembimbingId String?
+  status            StatusBimbingan @default(DIAJUKAN)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  mahasiswa       Mahasiswa         @relation(fields: [mahasiswaId], references: [id], onDelete: Cascade)
+  dosenPembimbing Dosen?            @relation("DosenPembimbingTA", fields: [dosenPembimbingId], references: [id])
+  sesi            SesiBimbinganTA[]
+
+  @@map("bimbingan_ta")
+}
+
+model SesiBimbinganTA {
+  id              String    @id @default(cuid())
+  bimbinganTaId   String
+  tanggal         DateTime  @default(now())
+  catatan         String
+  progres         String?
+  dosenId         String?
+  ttdDosenAt      DateTime?
+  ttdDosenData    String?   // data URL tanda tangan digital
+
+  bimbinganTA BimbinganTA @relation(fields: [bimbinganTaId], references: [id], onDelete: Cascade)
+  dosen       Dosen?      @relation(fields: [dosenId], references: [id])
+
+  @@map("sesi_bimbingan_ta")
+}
+
+model BimbinganPKL {
+  id                  String          @id @default(cuid())
+  mahasiswaId         String
+  perusahaan          String
+  lokasi              String
+  pembimbingLapangan  String?
+  dosenPembimbingId   String?
+  status              StatusBimbingan @default(DIAJUKAN)
+  tanggalMulai         DateTime?
+  tanggalSelesai       DateTime?
+  laporanUrl           String?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  mahasiswa       Mahasiswa          @relation(fields: [mahasiswaId], references: [id], onDelete: Cascade)
+  dosenPembimbing Dosen?             @relation("DosenPembimbingPKL", fields: [dosenPembimbingId], references: [id])
+  sesi            SesiBimbinganPKL[]
+
+  @@map("bimbingan_pkl")
+}
+
+model SesiBimbinganPKL {
+  id               String    @id @default(cuid())
+  bimbinganPklId   String
+  tanggal          DateTime  @default(now())
+  catatan          String
+  dosenId          String?
+  ttdDosenAt       DateTime?
+  ttdDosenData     String?
+
+  bimbinganPKL BimbinganPKL @relation(fields: [bimbinganPklId], references: [id], onDelete: Cascade)
+  dosen        Dosen?       @relation(fields: [dosenId], references: [id])
+
+  @@map("sesi_bimbingan_pkl")
+}
+
+// ---------------------------------------------------------------------------
+// Survei evaluasi (Phase 3)
+// ---------------------------------------------------------------------------
+
+enum TipePertanyaanSurvei {
+  SKALA
+  ESAI
+}
+
+model SurveiEvaluasi {
+  id        String   @id @default(cuid())
+  kelasId   String
+  judul     String
+  bukaAt    DateTime
+  tutupAt   DateTime
+  createdAt DateTime @default(now())
+
+  kelas      Kelas                @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  pertanyaan SurveiPertanyaan[]
+  jawaban    SurveiJawaban[]
+  responden  SurveiResponden[]
+
+  @@map("survei_evaluasi")
+}
+
+model SurveiPertanyaan {
+  id        String                @id @default(cuid())
+  surveiId  String
+  pertanyaan String
+  tipe      TipePertanyaanSurvei  @default(SKALA)
+  urutan    Int                   @default(0)
+
+  survei  SurveiEvaluasi  @relation(fields: [surveiId], references: [id], onDelete: Cascade)
+  jawaban SurveiJawaban[]
+
+  @@map("survei_pertanyaan")
+}
+
+// Jawaban disimpan tanpa identitas mahasiswa untuk menjaga anonimitas
+model SurveiJawaban {
+  id             String   @id @default(cuid())
+  surveiId       String
+  pertanyaanId   String
+  jawabanSkala   Int?
+  jawabanTeks    String?
+  createdAt      DateTime @default(now())
+
+  survei     SurveiEvaluasi     @relation(fields: [surveiId], references: [id], onDelete: Cascade)
+  pertanyaan SurveiPertanyaan   @relation(fields: [pertanyaanId], references: [id], onDelete: Cascade)
+
+  @@map("survei_jawaban")
+}
+
+// Menandai mahasiswa sudah mengisi survei (terpisah dari jawaban demi anonimitas)
+model SurveiResponden {
+  id          String   @id @default(cuid())
+  surveiId    String
+  mahasiswaId String
+  submittedAt DateTime @default(now())
+
+  survei    SurveiEvaluasi @relation(fields: [surveiId], references: [id], onDelete: Cascade)
+  mahasiswa Mahasiswa      @relation(fields: [mahasiswaId], references: [id], onDelete: Cascade)
+
+  @@unique([surveiId, mahasiswaId])
+  @@map("survei_responden")
+}
