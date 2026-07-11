@@ -196,6 +196,9 @@ async function main() {
       },
     });
   }
+  const tugasGeometri = await prisma.tugas.findFirstOrThrow({
+    where: { kelasId: kelasTambangTerbuka.id, judul: "Laporan Praktikum Geometri Lereng" },
+  });
 
   // --- Bank soal & kuis sample ---
   const existingSoal = await prisma.soal.findFirst({ where: { kelasId: kelasTambangTerbuka.id } });
@@ -229,6 +232,104 @@ async function main() {
         durasiMenit: 30,
         maksPercobaan: 2,
         soal: { create: [{ soalId: soal1.id, urutan: 0 }, { soalId: soal2.id, urutan: 1 }] },
+      },
+    });
+  }
+  const soalMetode = await prisma.soal.findFirstOrThrow({
+    where: { kelasId: kelasTambangTerbuka.id, tipe: "PILIHAN_GANDA" },
+  });
+
+  // --- CPL prodi & pemetaan CPMK sample ---
+  const cplList = [
+    { kode: "CPL-1", deskripsi: "Menguasai konsep dasar perencanaan tambang" },
+    { kode: "CPL-3", deskripsi: "Mampu menganalisis geometri & stabilitas lereng" },
+    { kode: "CPL-5", deskripsi: "Menerapkan prinsip K3 pertambangan" },
+  ];
+  for (const c of cplList) {
+    await prisma.cpl.upsert({ where: { kode: c.kode }, update: {}, create: c });
+  }
+  const cpl1 = await prisma.cpl.findUniqueOrThrow({ where: { kode: "CPL-1" } });
+  const cpl3 = await prisma.cpl.findUniqueOrThrow({ where: { kode: "CPL-3" } });
+
+  const existingCpmk = await prisma.cpmk.findFirst({ where: { kelasId: kelasTambangTerbuka.id } });
+  if (!existingCpmk) {
+    await prisma.cpmk.create({
+      data: {
+        kelasId: kelasTambangTerbuka.id,
+        kode: "CPMK-1",
+        deskripsi: "Mampu menghitung dan menganalisis geometri lereng tambang terbuka",
+        cplMap: { create: [{ cplId: cpl3.id, bobot: 1 }] },
+        tugasMap: { create: [{ tugasId: tugasGeometri.id, bobot: 1 }] },
+        soalMap: { create: [{ soalId: soalMetode.id, bobot: 1 }] },
+      },
+    });
+    await prisma.cpmk.create({
+      data: {
+        kelasId: kelasTambangTerbuka.id,
+        kode: "CPMK-2",
+        deskripsi: "Memahami dasar-dasar perencanaan tambang terbuka",
+        cplMap: { create: [{ cplId: cpl1.id, bobot: 1 }] },
+        soalMap: { create: [{ soalId: soalMetode.id, bobot: 1 }] },
+      },
+    });
+  }
+
+  // --- Contoh submission & kuis attempt yang sudah dinilai, agar dashboard CPL terisi ---
+  const ahmad = mahasiswaList.find((m) => m.nim === "2310301001");
+  if (ahmad) {
+    const existingSubmission = await prisma.tugasSubmission.findFirst({
+      where: { tugasId: tugasGeometri.id, mahasiswaId: ahmad.id },
+    });
+    if (!existingSubmission) {
+      await prisma.tugasSubmission.create({
+        data: {
+          tugasId: tugasGeometri.id,
+          mahasiswaId: ahmad.id,
+          catatan: "Laporan terlampir.",
+          nilaiAkhir: 84,
+          feedback: "Analisis sudah tepat, perbaiki kerapian penulisan.",
+          dinilaiAt: new Date(),
+        },
+      });
+    }
+
+    const kuisPertemuan1 = await prisma.kuis.findFirst({ where: { kelasId: kelasTambangTerbuka.id } });
+    if (kuisPertemuan1) {
+      const existingAttempt = await prisma.kuisAttempt.findFirst({
+        where: { kuisId: kuisPertemuan1.id, mahasiswaId: ahmad.id },
+      });
+      if (!existingAttempt) {
+        const attempt = await prisma.kuisAttempt.create({
+          data: { kuisId: kuisPertemuan1.id, mahasiswaId: ahmad.id, selesaiAt: new Date(), skor: 80 },
+        });
+        await prisma.kuisJawaban.create({
+          data: {
+            attemptId: attempt.id,
+            soalId: soalMetode.id,
+            jawabanText: soalMetode.jawabanBenar ?? "1",
+            benar: true,
+            skor: soalMetode.bobot,
+          },
+        });
+      }
+    }
+  }
+
+  // --- Forum diskusi sample ---
+  const existingThread = await prisma.forumThread.findFirst({ where: { kelasId: kelasTambangTerbuka.id } });
+  if (!existingThread) {
+    const dosenRaniUser = await prisma.user.findUniqueOrThrow({ where: { email: "rani@polibali.ac.id" } });
+    await prisma.forumThread.create({
+      data: {
+        kelasId: kelasTambangTerbuka.id,
+        judul: "Diskusi: Perbedaan tambang terbuka dan tambang dalam",
+        authorId: dosenRaniUser.id,
+        posts: {
+          create: {
+            authorId: dosenRaniUser.id,
+            isi: "Silakan diskusikan perbedaan mendasar antara metode tambang terbuka dan tambang dalam beserta contoh penerapannya.",
+          },
+        },
       },
     });
   }

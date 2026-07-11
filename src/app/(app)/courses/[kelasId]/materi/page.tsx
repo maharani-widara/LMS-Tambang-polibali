@@ -25,6 +25,9 @@ export default async function MateriPage({ params }: { params: Promise<{ kelasId
           judul={p.judul}
           canEdit={canEdit}
           isMahasiswa={!!mahasiswaId}
+          tanggal={p.tanggal ? p.tanggal.toISOString() : null}
+          videoConfLink={p.videoConfLink}
+          videoConfLabel={p.videoConfLabel}
           materi={p.materi.map((m) => ({
             id: m.id,
             judul: m.judul,

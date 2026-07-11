@@ -9,6 +9,8 @@ import {
   UploadCloud,
   UserCircle,
   GraduationCap,
+  Target,
+  Activity,
 } from "lucide-react";
 import type { Role } from "@/generated/prisma/enums";
 
@@ -57,6 +59,12 @@ export const navItems: NavItemDef[] = [
     roles: ["KAPRODI", "DOSEN", "MAHASISWA"],
   },
   {
+    href: "/aktivitas",
+    label: "Riwayat Aktivitas",
+    icon: Activity,
+    roles: ["ADMIN", "KAPRODI", "DOSEN", "MAHASISWA"],
+  },
+  {
     href: "/profil",
     label: "Profil Saya",
     icon: UserCircle,
@@ -73,6 +81,12 @@ export const navItems: NavItemDef[] = [
     label: "Import Data",
     icon: UploadCloud,
     roles: ["ADMIN"],
+  },
+  {
+    href: "/admin/cpl",
+    label: "CPL Prodi",
+    icon: Target,
+    roles: ["ADMIN", "KAPRODI"],
   },
 ];
 

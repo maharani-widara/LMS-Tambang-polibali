@@ -148,6 +148,7 @@ model Kelas {
   kelompok     Kelompok[]
   forumThreads ForumThread[]
   survei       SurveiEvaluasi[]
+  activityLogs ActivityLog[]
 
   @@map("kelas")
 }
@@ -631,12 +632,14 @@ model ActivityLog {
   id          String       @id @default(cuid())
   userId      String
   mahasiswaId String?
+  kelasId     String?
   tipe        TipeActivity
   deskripsi   String
   createdAt   DateTime     @default(now())
 
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   mahasiswa Mahasiswa? @relation(fields: [mahasiswaId], references: [id])
+  kelas     Kelas?     @relation(fields: [kelasId], references: [id])
 
   @@map("activity_log")
 }

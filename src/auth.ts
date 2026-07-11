@@ -63,4 +63,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return session;
     },
   },
+  events: {
+    signIn: async ({ user }) => {
+      if (!user.id) return;
+      const mahasiswa = await prisma.mahasiswa.findUnique({ where: { userId: user.id } });
+      await prisma.activityLog.create({
+        data: {
+          userId: user.id,
+          mahasiswaId: mahasiswa?.id ?? null,
+          tipe: "LOGIN",
+          deskripsi: "Masuk ke StrataLMS",
+        },
+      });
+    },
+  },
 });

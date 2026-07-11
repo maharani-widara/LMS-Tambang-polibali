@@ -81,13 +81,17 @@ export default async function KalenderPage({
   const kelasTugasKuisScope =
     session.user.role === "ADMIN" || session.user.role === "KAPRODI" ? {} : { kelasId: { in: myKelasIds } };
 
-  const [tugasList, kuisList] = await Promise.all([
+  const [tugasList, kuisList, pertemuanList] = await Promise.all([
     prisma.tugas.findMany({
       where: { deadline: { gte: gridStart, lte: gridEnd }, ...kelasTugasKuisScope },
       include: { kelas: { include: { mataKuliah: true } } },
     }),
     prisma.kuis.findMany({
       where: { waktuMulai: { gte: gridStart, lte: gridEnd }, ...kelasTugasKuisScope },
+      include: { kelas: { include: { mataKuliah: true } } },
+    }),
+    prisma.pertemuan.findMany({
+      where: { tanggal: { gte: gridStart, lte: gridEnd }, ...kelasTugasKuisScope },
       include: { kelas: { include: { mataKuliah: true } } },
     }),
   ]);
@@ -113,6 +117,15 @@ export default async function KalenderPage({
       tone: "amber" as const,
       link: `/courses/${k.kelasId}/kuis/${k.id}`,
     })),
+    ...pertemuanList
+      .filter((p) => p.tanggal)
+      .map((p) => ({
+        id: `pertemuan-${p.id}`,
+        date: p.tanggal as Date,
+        judul: `${p.kelas.mataKuliah.kode}: P${p.nomor} ${p.judul}${p.videoConfLink ? " (video)" : ""}`,
+        tone: "slate" as const,
+        link: `/courses/${p.kelasId}/materi`,
+      })),
   ];
 
   const prevMonth = format(addMonths(anchor, -1), "yyyy-MM");
@@ -176,11 +189,19 @@ export default async function KalenderPage({
                   {format(day, "d")}
                 </span>
                 <div className="mt-1 space-y-0.5">
-                  {dayEvents.slice(0, 3).map((e) => (
-                    <Badge key={e.id} tone={e.tone} className="block truncate text-left">
-                      {e.judul}
-                    </Badge>
-                  ))}
+                  {dayEvents.slice(0, 3).map((e) =>
+                    e.link ? (
+                      <Link key={e.id} href={e.link} className="block">
+                        <Badge tone={e.tone} className="block truncate text-left">
+                          {e.judul}
+                        </Badge>
+                      </Link>
+                    ) : (
+                      <Badge key={e.id} tone={e.tone} className="block truncate text-left">
+                        {e.judul}
+                      </Badge>
+                    )
+                  )}
                   {dayEvents.length > 3 && (
                     <p className="text-[10px] text-ink-soft">+{dayEvents.length - 3} lagi</p>
                   )}

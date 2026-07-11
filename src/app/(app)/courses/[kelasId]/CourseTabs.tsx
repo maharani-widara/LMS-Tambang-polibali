@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, ClipboardCheck, HelpCircle, Calendar, Users, UsersRound } from "lucide-react";
+import { FileText, ClipboardCheck, HelpCircle, Calendar, Users, UsersRound, MessagesSquare, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function CourseTabs({ kelasId, canEdit }: { kelasId: string; canEdit: boolean }) {
@@ -14,10 +14,12 @@ export function CourseTabs({ kelasId, canEdit }: { kelasId: string; canEdit: boo
     { href: `${base}/tugas`, label: "Tugas", icon: ClipboardCheck },
     { href: `${base}/kuis`, label: "Kuis", icon: HelpCircle },
     { href: `${base}/presensi`, label: "Presensi", icon: Calendar },
+    { href: `${base}/forum`, label: "Forum", icon: MessagesSquare },
     ...(canEdit
       ? [
           { href: `${base}/kelompok`, label: "Kelompok", icon: UsersRound },
           { href: `${base}/peserta`, label: "Peserta", icon: Users },
+          { href: `${base}/cpmk`, label: "CPMK", icon: Target },
         ]
       : []),
   ];

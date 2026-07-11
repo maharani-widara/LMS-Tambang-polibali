@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getKelasContext } from "@/lib/access";
 import { notifyManyUsers } from "@/lib/actions/notifikasi";
+import { logActivity } from "@/lib/activity";
 
 export async function createKuis(kelasId: string, formData: FormData) {
   const { canEdit } = await getKelasContext(kelasId);
@@ -76,7 +77,7 @@ export async function startAttempt(kelasId: string, kuisId: string) {
 }
 
 export async function submitAttempt(kelasId: string, kuisId: string, attemptId: string, formData: FormData) {
-  const { mahasiswaId } = await getKelasContext(kelasId);
+  const { session, mahasiswaId } = await getKelasContext(kelasId);
   if (!mahasiswaId) throw new Error("Tidak diizinkan.");
 
   const attempt = await prisma.kuisAttempt.findUniqueOrThrow({ where: { id: attemptId } });
@@ -119,6 +120,15 @@ export async function submitAttempt(kelasId: string, kuisId: string, attemptId: 
       selesaiAt: new Date(),
       skor: adaEsai ? null : totalBobot > 0 ? Math.round((totalSkorOtomatis / totalBobot) * 100) : 0,
     },
+  });
+
+  const kuis = await prisma.kuis.findUnique({ where: { id: kuisId } });
+  await logActivity({
+    userId: session.user.id,
+    mahasiswaId,
+    kelasId,
+    tipe: "KERJAKAN_KUIS",
+    deskripsi: `Menyelesaikan kuis "${kuis?.judul ?? ""}"`,
   });
 
   revalidatePath(`/courses/${kelasId}/kuis/${kuisId}`);

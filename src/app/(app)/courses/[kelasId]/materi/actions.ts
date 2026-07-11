@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getKelasContext } from "@/lib/access";
 import { saveUploadedFile } from "@/lib/upload";
 import { notifyManyUsers } from "@/lib/actions/notifikasi";
+import { logActivity } from "@/lib/activity";
 
 export async function addMateri(kelasId: string, formData: FormData) {
   const { canEdit } = await getKelasContext(kelasId);
@@ -48,13 +49,44 @@ export async function deleteMateri(kelasId: string, materiId: string) {
   revalidatePath(`/courses/${kelasId}/materi`);
 }
 
+export async function updatePertemuanMeta(kelasId: string, pertemuanId: string, formData: FormData) {
+  const { canEdit } = await getKelasContext(kelasId);
+  if (!canEdit) throw new Error("Tidak diizinkan.");
+
+  const tanggal = String(formData.get("tanggal") ?? "");
+  const videoConfLink = String(formData.get("videoConfLink") ?? "").trim();
+  const videoConfLabel = String(formData.get("videoConfLabel") ?? "").trim();
+
+  await prisma.pertemuan.update({
+    where: { id: pertemuanId },
+    data: {
+      tanggal: tanggal ? new Date(tanggal) : null,
+      videoConfLink: videoConfLink || null,
+      videoConfLabel: videoConfLabel || null,
+    },
+  });
+
+  revalidatePath(`/courses/${kelasId}/materi`);
+  revalidatePath("/kalender");
+}
+
 export async function markMateriDibaca(kelasId: string, materiId: string) {
-  const { mahasiswaId } = await getKelasContext(kelasId);
+  const { session, mahasiswaId } = await getKelasContext(kelasId);
   if (!mahasiswaId) return;
   await prisma.materiProgress.upsert({
     where: { materiId_mahasiswaId: { materiId, mahasiswaId } },
     update: { dibaca: true, dibacaAt: new Date() },
     create: { materiId, mahasiswaId, dibaca: true, dibacaAt: new Date() },
   });
+
+  const materi = await prisma.materi.findUnique({ where: { id: materiId } });
+  await logActivity({
+    userId: session.user.id,
+    mahasiswaId,
+    kelasId,
+    tipe: "AKSES_MATERI",
+    deskripsi: `Mengakses materi "${materi?.judul ?? ""}"`,
+  });
+
   revalidatePath(`/courses/${kelasId}/materi`);
 }

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getKelasContext } from "@/lib/access";
 import { saveUploadedFile } from "@/lib/upload";
 import { notifyManyUsers } from "@/lib/actions/notifikasi";
+import { logActivity } from "@/lib/activity";
 
 export async function createTugas(kelasId: string, formData: FormData) {
   const { canEdit } = await getKelasContext(kelasId);
@@ -58,7 +59,7 @@ export async function createTugas(kelasId: string, formData: FormData) {
 }
 
 export async function submitTugas(kelasId: string, tugasId: string, formData: FormData) {
-  const { mahasiswaId } = await getKelasContext(kelasId);
+  const { session, mahasiswaId } = await getKelasContext(kelasId);
   if (!mahasiswaId) throw new Error("Hanya mahasiswa yang dapat mengumpulkan tugas.");
 
   const tugas = await prisma.tugas.findUniqueOrThrow({ where: { id: tugasId } });
@@ -108,6 +109,14 @@ export async function submitTugas(kelasId: string, tugasId: string, formData: Fo
       });
     }
   }
+
+  await logActivity({
+    userId: session.user.id,
+    mahasiswaId,
+    kelasId,
+    tipe: "SUBMIT_TUGAS",
+    deskripsi: `Mengumpulkan tugas "${tugas.judul}"`,
+  });
 
   revalidatePath(`/courses/${kelasId}/tugas/${tugasId}`);
 }

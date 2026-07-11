@@ -66,20 +66,31 @@ digital, rekap nilai dasar, profil mahasiswa/dosen, kalender akademik,
 notifikasi in-app, pengumuman, import data massal Excel/CSV (dengan
 pratinjau & validasi baris), manajemen pengguna & angkatan.
 
-### Fase 2 — selanjutnya
-Integrasi CPL/CPMK otomatis (skema database sudah tersedia), dashboard
-analitik Kaprodi lanjutan, feedback tertulis terstruktur, forum diskusi,
-integrasi tautan video conference, riwayat aktivitas belajar.
+### Fase 2 — selesai
+Pemetaan CPMK per kelas ke tugas/soal dengan bobot, rollup capaian CPMK→CPL
+otomatis per mahasiswa (`src/lib/cpl.ts`), dashboard capaian CPL untuk
+Kaprodi/Admin dengan filter angkatan (halaman "Nilai & CPL"), CRUD CPL prodi
+(`/admin/cpl`), forum diskusi asinkron per mata kuliah (tab "Forum"),
+integrasi tautan video conference per pertemuan (Zoom/Meet/Teams, tampil di
+tab Materi & Kalender Akademik), dan riwayat aktivitas belajar
+(`/aktivitas`) yang mencatat akses materi, pengumpulan tugas, pengerjaan
+kuis, aktivitas forum, dan login.
+
+> Catatan: capaian CPMK untuk tugas kelompok saat ini hanya dihitung dari
+> nilai yang tercatat pada mahasiswa itu sendiri (bukan rata-rata kelompok),
+> karena submission tugas kelompok disimpan per kelompok. Ini cukup untuk
+> MVP tapi bisa disempurnakan di iterasi berikutnya bila dibutuhkan atribusi
+> nilai per anggota kelompok.
 
 ### Fase 3 — selanjutnya
 Bimbingan TA & PKL dengan buku bimbingan digital + tanda tangan dosen,
 survei evaluasi pembelajaran anonim, ekspor laporan akreditasi, penyempurnaan
 UX.
 
-> Skema database (`prisma/schema.prisma`) sudah mencakup entitas Fase 2 & 3
-> (CPL/CPMK, forum, activity log, bimbingan TA/PKL, survei) agar migrasi
-> berikutnya tidak mengubah struktur besar-besaran — namun UI/logika untuk
-> fitur tersebut dibangun bertahap sesuai roadmap.
+> Skema database (`prisma/schema.prisma`) sudah mencakup entitas Fase 3
+> (bimbingan TA/PKL, survei) agar migrasi berikutnya tidak mengubah struktur
+> besar-besaran — namun UI/logika untuk fitur tersebut dibangun bertahap
+> sesuai roadmap.
 
 ## Struktur Direktori Penting
 

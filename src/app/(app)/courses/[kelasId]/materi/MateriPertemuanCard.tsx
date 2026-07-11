@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Download, Plus, Trash2, CheckCircle2, FileText } from "lucide-react";
+import { Download, Plus, Trash2, CheckCircle2, FileText, Video, Settings2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { addMateri, deleteMateri, markMateriDibaca } from "./actions";
+import { formatDateTime } from "@/lib/utils";
+import { addMateri, deleteMateri, markMateriDibaca, updatePertemuanMeta } from "./actions";
 
 type MateriItem = {
   id: string;
@@ -23,6 +24,9 @@ export function MateriPertemuanCard({
   materi,
   canEdit,
   isMahasiswa,
+  tanggal,
+  videoConfLink,
+  videoConfLabel,
 }: {
   kelasId: string;
   pertemuanId: string;
@@ -31,8 +35,12 @@ export function MateriPertemuanCard({
   materi: MateriItem[];
   canEdit: boolean;
   isMahasiswa: boolean;
+  tanggal: string | null;
+  videoConfLink: string | null;
+  videoConfLabel: string | null;
 }) {
   const [showForm, setShowForm] = useState(false);
+  const [showMeta, setShowMeta] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const hasContent = materi.length > 0;
@@ -51,19 +59,77 @@ export function MateriPertemuanCard({
         </div>
         <div className="flex-1">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-ink">{judul}</p>
-            {canEdit && (
-              <button
-                onClick={() => setShowForm((s) => !s)}
-                className="flex items-center gap-1 text-xs font-medium text-amber hover:underline"
-              >
-                <Plus size={13} /> Tambah materi
-              </button>
-            )}
+            <div>
+              <p className="text-sm font-medium text-ink">{judul}</p>
+              {tanggal && <p className="text-xs text-ink-soft">{formatDateTime(tanggal)}</p>}
+            </div>
+            <div className="flex items-center gap-3">
+              {canEdit && (
+                <button
+                  onClick={() => setShowMeta((s) => !s)}
+                  className="flex items-center gap-1 text-xs font-medium text-ink-soft hover:text-ink"
+                >
+                  <Settings2 size={13} /> Jadwal
+                </button>
+              )}
+              {canEdit && (
+                <button
+                  onClick={() => setShowForm((s) => !s)}
+                  className="flex items-center gap-1 text-xs font-medium text-amber hover:underline"
+                >
+                  <Plus size={13} /> Tambah materi
+                </button>
+              )}
+            </div>
           </div>
 
+          {videoConfLink && (
+            <a
+              href={videoConfLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 flex w-fit items-center gap-1.5 rounded-md bg-moss/10 px-2.5 py-1.5 text-xs font-medium text-moss hover:bg-moss/15"
+            >
+              <Video size={13} /> Gabung {videoConfLabel || "Video Conference"}
+            </a>
+          )}
+
+          {showMeta && canEdit && (
+            <form
+              action={async (formData) => {
+                await updatePertemuanMeta(kelasId, pertemuanId, formData);
+                setShowMeta(false);
+              }}
+              className="mt-3 space-y-2 rounded-md border border-line p-3"
+            >
+              <label className="block">
+                <span className="mb-1 block text-xs text-ink-soft">Tanggal & Waktu</span>
+                <input
+                  name="tanggal"
+                  type="datetime-local"
+                  defaultValue={tanggal ? tanggal.slice(0, 16) : ""}
+                  className="input"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="mb-1 block text-xs text-ink-soft">Tautan Video Conference</span>
+                  <input name="videoConfLink" defaultValue={videoConfLink ?? ""} placeholder="https://zoom.us/..." className="input" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs text-ink-soft">Label</span>
+                  <input name="videoConfLabel" defaultValue={videoConfLabel ?? ""} placeholder="Zoom / Google Meet" className="input" />
+                </label>
+              </div>
+              <div className="flex gap-2">
+                <Button type="submit" size="sm">Simpan</Button>
+                <Button type="button" variant="secondary" size="sm" onClick={() => setShowMeta(false)}>Batal</Button>
+              </div>
+            </form>
+          )}
+
           {materi.length === 0 && !showForm && (
-            <p className="mt-1 text-xs text-ink-soft">Belum ada materi.</p>
+            <p className="mt-2 text-xs text-ink-soft">Belum ada materi.</p>
           )}
 
           <div className="mt-2 space-y-1.5">
