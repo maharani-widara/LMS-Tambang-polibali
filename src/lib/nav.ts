@@ -11,6 +11,7 @@ import {
   GraduationCap,
   Target,
   Activity,
+  ClipboardList,
 } from "lucide-react";
 import type { Role } from "@/generated/prisma/enums";
 
@@ -62,6 +63,12 @@ export const navItems: NavItemDef[] = [
     href: "/aktivitas",
     label: "Riwayat Aktivitas",
     icon: Activity,
+    roles: ["ADMIN", "KAPRODI", "DOSEN", "MAHASISWA"],
+  },
+  {
+    href: "/survei",
+    label: "Survei Evaluasi",
+    icon: ClipboardList,
     roles: ["ADMIN", "KAPRODI", "DOSEN", "MAHASISWA"],
   },
   {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Download } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import { hitungNilaiMahasiswa } from "@/lib/nilai";
@@ -7,6 +7,7 @@ import { hitungCplAngkatan } from "@/lib/cpl";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { StrataBar } from "@/components/ui/StrataBar";
 
 export default async function NilaiPage({
@@ -70,7 +71,19 @@ export default async function NilaiPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Nilai & CPL" subtitle="Pilih kelas untuk melihat rekap nilai" />
+      <PageHeader
+        title="Nilai & CPL"
+        subtitle="Pilih kelas untuk melihat rekap nilai"
+        action={
+          isProdiLevel ? (
+            <Link href={`/api/export/akreditasi${selectedAngkatan ? `?angkatan=${selectedAngkatan.tahun}` : ""}`}>
+              <Button size="sm" variant="secondary">
+                <Download size={13} /> Ekspor Laporan Akreditasi
+              </Button>
+            </Link>
+          ) : undefined
+        }
+      />
 
       {isProdiLevel && (
         <div>

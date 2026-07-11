@@ -82,15 +82,19 @@ kuis, aktivitas forum, dan login.
 > MVP tapi bisa disempurnakan di iterasi berikutnya bila dibutuhkan atribusi
 > nilai per anggota kelompok.
 
-### Fase 3 — selanjutnya
-Bimbingan TA & PKL dengan buku bimbingan digital + tanda tangan dosen,
-survei evaluasi pembelajaran anonim, ekspor laporan akreditasi, penyempurnaan
-UX.
-
-> Skema database (`prisma/schema.prisma`) sudah mencakup entitas Fase 3
-> (bimbingan TA/PKL, survei) agar migrasi berikutnya tidak mengubah struktur
-> besar-besaran — namun UI/logika untuk fitur tersebut dibangun bertahap
-> sesuai roadmap.
+### Fase 3 — selesai
+Pengajuan & monitoring **Bimbingan Tugas Akhir** dan **PKL** (`/bimbingan`):
+mahasiswa mengajukan judul TA / lokasi PKL, Kaprodi menetapkan dosen
+pembimbing, dan setiap sesi bimbingan dicatat dosen di **buku bimbingan
+digital** lengkap dengan **tanda tangan digital** (digambar langsung di
+kanvas, disimpan sebagai gambar per sesi — `src/components/ui/SignaturePad.tsx`).
+**Survei evaluasi pembelajaran** anonim per mata kuliah (`/survei`): Admin/
+Kaprodi menerbitkan survei dengan pertanyaan skala 1-5 dan esai, mahasiswa
+mengisi sekali secara anonim (jawaban tidak terhubung ke identitas
+responden), dosen/Kaprodi/Admin melihat hasil agregat saja. **Ekspor laporan
+akreditasi** multi-sheet (Capaian CPL, Nilai, Presensi) untuk MONEV/LAM
+Teknik (`/api/export/akreditasi`, tombol "Ekspor Laporan Akreditasi" di
+halaman Nilai & CPL), dapat difilter per angkatan.
 
 ## Struktur Direktori Penting
 
@@ -110,6 +114,8 @@ src/app/api/                  Route handler (NextAuth, ekspor Excel, template im
 ## Ekspor Data
 
 - **Nilai per kelas** → Excel (`/nilai/[kelasId]`, tombol "Ekspor Excel")
+- **Laporan akreditasi/MONEV** (CPL, nilai, presensi lintas kelas, dapat difilter
+  per angkatan) → Excel multi-sheet (`/nilai`, tombol "Ekspor Laporan Akreditasi")
 - **Template import** → Excel (`/admin/import`, tombol "Unduh Template")
 
 ## Catatan Produksi
