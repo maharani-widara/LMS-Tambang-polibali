@@ -183,6 +183,20 @@ import data/admin).
   header `Host`/`X-Forwarded-Host` request, bukan dari konfigurasi
   NextAuth), tapi tetap paling aman untuk tidak menambahkan variabel
   tersebut sama sekali.
+- **Proteksi rute dibuat satu arah untuk mencegah loop redirect.** Sesi
+  diperiksa di dua tempat yang independen: middleware (`src/proxy.ts` lewat
+  `req.auth`) dan Server Component (`(app)/layout.tsx` lewat `requireSession()`
+  → `auth()`). Kalau kedua lapisan itu sampai berbeda pendapat tentang status
+  login (bisa terjadi di produksi karena selisih cookie/secret/host), maka
+  redirect *masuk* ke `/dashboard` dari middleware digabung redirect *balik* ke
+  `/login` dari layout akan membentuk loop tak berujung — dan browser
+  menampilkan `ERR_TOO_MANY_REDIRECTS` di URL mana pun, termasuk `/login`
+  sendiri. Karena itu `src/proxy.ts` **tidak pernah** meredirect keluar dari
+  `/login` (hanya meredirect request tak terautentikasi *menuju* `/login`),
+  sehingga `/login` menjadi rute terminal dan siklus redirect mustahil
+  terbentuk apa pun kondisi sesinya. Konsekuensinya: pengguna yang sudah login
+  dan membuka `/login` secara manual akan melihat form login (bukan otomatis
+  dilempar ke dashboard) — trade-off kecil demi jaminan bebas loop.
 - Bila integrasi Postgres Anda menyediakan connection string **pooled**
   (lewat PgBouncer, biasa dipakai Neon/Vercel Postgres secara default) dan
   **unpooled/direct** secara terpisah, pertimbangkan memakai yang direct
