@@ -2,6 +2,19 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/prisma";
 
 async function main() {
+  // Idempotency guard: only seed when the database is empty. This makes it safe
+  // to run `prisma db seed` on every Vercel deploy (see the `vercel-build`
+  // script) — the very first deploy against a fresh database creates the demo
+  // accounts and sample data, and every deploy afterwards is a no-op cheap
+  // count query. If you ever want to re-seed, empty the database first.
+  const existingUsers = await prisma.user.count();
+  if (existingUsers > 0) {
+    console.log(
+      `Database sudah berisi ${existingUsers} user — melewati seed (tidak menimpa data yang ada).`,
+    );
+    return;
+  }
+
   console.log("Seeding StrataLMS...");
 
   const hashAdmin = await bcrypt.hash("admin123", 10);
