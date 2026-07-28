@@ -55,11 +55,17 @@ export async function parseImportFile(type: ImportType, formData: FormData): Pro
         const exists = await prisma.dosen.findUnique({ where: { nip: data["NIP"] } });
         if (exists) errors.push("NIP sudah terdaftar di sistem");
       }
-    } else {
+    } else if (type === "matakuliah") {
       if (!data["Kode"]) errors.push("Kode kosong");
       if (!data["Nama"]) errors.push("Nama kosong");
       if (!data["SKS"] || Number.isNaN(Number(data["SKS"]))) errors.push("SKS tidak valid");
       if (!data["Semester"] || Number.isNaN(Number(data["Semester"]))) errors.push("Semester tidak valid");
+      const key = `kode:${data["Kode"]}`;
+      if (data["Kode"] && seenKeys.has(key)) errors.push("Kode duplikat di file");
+      seenKeys.add(key);
+    } else {
+      if (!data["Kode"]) errors.push("Kode kosong");
+      if (!data["Deskripsi"]) errors.push("Deskripsi kosong");
       const key = `kode:${data["Kode"]}`;
       if (data["Kode"] && seenKeys.has(key)) errors.push("Kode duplikat di file");
       seenKeys.add(key);
@@ -134,7 +140,7 @@ export async function commitImport(type: ImportType, validRows: Record<string, s
       });
       success++;
     }
-  } else {
+  } else if (type === "matakuliah") {
     for (const row of validRows) {
       await prisma.mataKuliah.upsert({
         where: { kode: row["Kode"] },
@@ -145,6 +151,15 @@ export async function commitImport(type: ImportType, validRows: Record<string, s
           sks: Number(row["SKS"]),
           semester: Number(row["Semester"]),
         },
+      });
+      success++;
+    }
+  } else {
+    for (const row of validRows) {
+      await prisma.cpl.upsert({
+        where: { kode: row["Kode"] },
+        update: { deskripsi: row["Deskripsi"] },
+        create: { kode: row["Kode"], deskripsi: row["Deskripsi"] },
       });
       success++;
     }

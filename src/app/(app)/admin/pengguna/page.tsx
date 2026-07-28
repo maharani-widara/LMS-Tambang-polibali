@@ -7,7 +7,8 @@ import {
   AngkatanForm,
   MahasiswaManualForm,
   DosenManualForm,
-  ToggleActiveButton,
+  MahasiswaRow,
+  DosenRow,
 } from "./PenggunaForms";
 
 export default async function PenggunaPage({
@@ -71,15 +72,22 @@ export default async function PenggunaPage({
             </thead>
             <tbody>
               {mahasiswaList.map((m) => (
-                <tr key={m.id} className="border-t border-line">
-                  <td className="px-4 py-2.5 font-mono text-xs text-ink-soft">{m.nim}</td>
-                  <td className="px-4 py-2.5 text-ink">{m.namaLengkap}</td>
-                  <td className="px-4 py-2.5 text-ink-soft">{m.angkatan.tahun}</td>
-                  <td className="px-4 py-2.5 text-ink-soft">{m.user.email}</td>
-                  <td className="px-4 py-2.5">
-                    <ToggleActiveButton userId={m.user.id} isActive={m.user.isActive} />
-                  </td>
-                </tr>
+                <MahasiswaRow
+                  key={m.id}
+                  m={{
+                    id: m.id,
+                    nim: m.nim,
+                    namaLengkap: m.namaLengkap,
+                    angkatanId: m.angkatanId,
+                    angkatanTahun: m.angkatan.tahun,
+                    semesterSaatIni: m.semesterSaatIni,
+                    noHp: m.noHp,
+                    email: m.user.email,
+                    userId: m.user.id,
+                    isActive: m.user.isActive,
+                  }}
+                  angkatanOptions={angkatanList.map((a) => ({ id: a.id, tahun: a.tahun }))}
+                />
               ))}
               {mahasiswaList.length === 0 && (
                 <tr>
@@ -108,14 +116,18 @@ export default async function PenggunaPage({
             </thead>
             <tbody>
               {dosenList.map((d) => (
-                <tr key={d.id} className="border-t border-line">
-                  <td className="px-4 py-2.5 font-mono text-xs text-ink-soft">{d.nip}</td>
-                  <td className="px-4 py-2.5 text-ink">{d.namaLengkap}</td>
-                  <td className="px-4 py-2.5 text-ink-soft">{d.user.email}</td>
-                  <td className="px-4 py-2.5">
-                    <ToggleActiveButton userId={d.user.id} isActive={d.user.isActive} />
-                  </td>
-                </tr>
+                <DosenRow
+                  key={d.id}
+                  d={{
+                    id: d.id,
+                    nip: d.nip,
+                    namaLengkap: d.namaLengkap,
+                    noHp: d.noHp,
+                    email: d.user.email,
+                    userId: d.user.id,
+                    isActive: d.user.isActive,
+                  }}
+                />
               ))}
               {dosenList.length === 0 && (
                 <tr>

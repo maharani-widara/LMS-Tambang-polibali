@@ -71,3 +71,74 @@ export async function toggleUserActive(userId: string) {
   await prisma.user.update({ where: { id: userId }, data: { isActive: !user.isActive } });
   revalidatePath("/admin/pengguna");
 }
+
+export async function updateMahasiswa(mahasiswaId: string, formData: FormData) {
+  await requireRole(["ADMIN"]);
+
+  const namaLengkap = String(formData.get("namaLengkap") ?? "").trim();
+  const angkatanId = String(formData.get("angkatanId") ?? "");
+  const semesterSaatIni = Number(formData.get("semesterSaatIni") ?? 1) || 1;
+  const noHp = String(formData.get("noHp") ?? "").trim();
+
+  if (!namaLengkap || !angkatanId) throw new Error("Nama dan angkatan wajib diisi.");
+
+  await prisma.mahasiswa.update({
+    where: { id: mahasiswaId },
+    data: { namaLengkap, angkatanId, semesterSaatIni, noHp: noHp || null },
+  });
+
+  revalidatePath("/admin/pengguna");
+}
+
+export async function updateDosen(dosenId: string, formData: FormData) {
+  await requireRole(["ADMIN"]);
+
+  const namaLengkap = String(formData.get("namaLengkap") ?? "").trim();
+  const noHp = String(formData.get("noHp") ?? "").trim();
+
+  if (!namaLengkap) throw new Error("Nama wajib diisi.");
+
+  await prisma.dosen.update({ where: { id: dosenId }, data: { namaLengkap, noHp: noHp || null } });
+  revalidatePath("/admin/pengguna");
+}
+
+/**
+ * Hapus permanen akun mahasiswa beserta seluruh riwayat akademiknya (nilai,
+ * presensi, submission, dsb — dihapus lewat cascade skema saat User dihapus).
+ * ActivityLog dan TugasSubmission tidak di-cascade dari skema (agar riwayat
+ * aktivitas tidak hilang diam-diam saat entitas lain dihapus), jadi keduanya
+ * dibersihkan eksplisit di sini sebelum menghapus User.
+ */
+export async function deleteMahasiswa(mahasiswaId: string) {
+  await requireRole(["ADMIN"]);
+
+  const mahasiswa = await prisma.mahasiswa.findUniqueOrThrow({ where: { id: mahasiswaId } });
+
+  await prisma.$transaction([
+    prisma.activityLog.deleteMany({ where: { mahasiswaId } }),
+    prisma.tugasSubmission.deleteMany({ where: { mahasiswaId } }),
+    prisma.user.delete({ where: { id: mahasiswa.userId } }),
+  ]);
+
+  revalidatePath("/admin/pengguna");
+}
+
+/** Hapus permanen akun dosen. Gagal (dengan pesan jelas) bila dosen masih mengampu kelas atau membimbing mahasiswa. */
+export async function deleteDosen(dosenId: string) {
+  await requireRole(["ADMIN"]);
+
+  const dosen = await prisma.dosen.findUniqueOrThrow({ where: { id: dosenId } });
+
+  try {
+    await prisma.user.delete({ where: { id: dosen.userId } });
+  } catch (e) {
+    if ((e as { code?: string })?.code === "P2003") {
+      throw new Error(
+        "Dosen tidak dapat dihapus karena masih mengampu kelas, menjadi dosen pembimbing akademik, atau membimbing TA/PKL mahasiswa. Pindahkan tanggung jawab tersebut ke dosen lain terlebih dahulu."
+      );
+    }
+    throw e;
+  }
+
+  revalidatePath("/admin/pengguna");
+}
