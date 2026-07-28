@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 
-const PUBLIC_PATHS = ["/login"];
+const PUBLIC_PATHS = ["/login", "/"];
 
 /**
  * Auth.js rewrites `req.nextUrl`/`req.url` to whatever `AUTH_URL`/`NEXTAUTH_URL`
