@@ -13,7 +13,8 @@ export function CplManager({ cplList }: { cplList: Cpl[] }) {
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<string | null>(null);
 
   return (
     <div className="space-y-4">
@@ -25,15 +26,18 @@ export function CplManager({ cplList }: { cplList: Cpl[] }) {
         <Card className="p-4">
           <form
             action={async (fd) => {
-              await createCpl(fd);
+              const result = await createCpl(fd);
+              if (result?.error) { setFormError(result.error); return; }
+              setFormError(null);
               setOpen(false);
             }}
-            className="space-y-3"
+            className="space-y-2"
           >
             <div className="grid grid-cols-4 gap-3">
               <input name="kode" required placeholder="CPL-1" className="input" />
               <input name="deskripsi" required placeholder="Deskripsi capaian pembelajaran lulusan" className="input col-span-3" />
             </div>
+            {formError && <p className="text-xs text-clay">{formError}</p>}
             <div className="flex gap-2">
               <Button type="submit" size="sm">Simpan</Button>
               <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>Batal</Button>
@@ -42,31 +46,12 @@ export function CplManager({ cplList }: { cplList: Cpl[] }) {
         </Card>
       )}
 
-      {error && <p className="text-xs text-clay">{error}</p>}
+      {rowError && <p className="text-xs text-clay">{rowError}</p>}
 
       <div className="space-y-2">
         {cplList.map((c) =>
           editId === c.id ? (
-            <Card key={c.id} className="p-4">
-              <form
-                action={async (fd) => {
-                  await updateCpl(c.id, fd);
-                  setEditId(null);
-                }}
-                className="space-y-3"
-              >
-                <div className="grid grid-cols-4 gap-3">
-                  <input name="kode" required defaultValue={c.kode} className="input" />
-                  <input name="deskripsi" required defaultValue={c.deskripsi} className="input col-span-3" />
-                </div>
-                <div className="flex gap-2">
-                  <Button type="submit" size="sm">Simpan</Button>
-                  <Button type="button" variant="secondary" size="sm" onClick={() => setEditId(null)}>
-                    Batal
-                  </Button>
-                </div>
-              </form>
-            </Card>
+            <EditCplCard key={c.id} cpl={c} onDone={() => setEditId(null)} />
           ) : (
             <Card key={c.id} className="flex items-center justify-between p-3.5">
               <div className="flex items-center gap-2">
@@ -85,13 +70,10 @@ export function CplManager({ cplList }: { cplList: Cpl[] }) {
                   disabled={isPending}
                   onClick={() => {
                     if (!confirm(`Hapus CPL ${c.kode}? Pemetaan CPMK ke CPL ini juga akan ikut terhapus.`)) return;
-                    setError(null);
+                    setRowError(null);
                     startTransition(async () => {
-                      try {
-                        await deleteCpl(c.id);
-                      } catch (e) {
-                        setError(e instanceof Error ? e.message : "Gagal menghapus CPL.");
-                      }
+                      const result = await deleteCpl(c.id);
+                      if (result?.error) setRowError(result.error);
                     });
                   }}
                   className="rounded p-1 text-ink-soft hover:bg-clay/10 hover:text-clay"
@@ -106,5 +88,34 @@ export function CplManager({ cplList }: { cplList: Cpl[] }) {
         {cplList.length === 0 && <Card className="p-6 text-center text-sm text-ink-soft">Belum ada CPL prodi.</Card>}
       </div>
     </div>
+  );
+}
+
+function EditCplCard({ cpl, onDone }: { cpl: Cpl; onDone: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Card className="p-4">
+      <form
+        action={async (fd) => {
+          const result = await updateCpl(cpl.id, fd);
+          if (result?.error) { setError(result.error); return; }
+          setError(null);
+          onDone();
+        }}
+        className="space-y-2"
+      >
+        <div className="grid grid-cols-4 gap-3">
+          <input name="kode" required defaultValue={cpl.kode} className="input" />
+          <input name="deskripsi" required defaultValue={cpl.deskripsi} className="input col-span-3" />
+        </div>
+        {error && <p className="text-xs text-clay">{error}</p>}
+        <div className="flex gap-2">
+          <Button type="submit" size="sm">Simpan</Button>
+          <Button type="button" variant="secondary" size="sm" onClick={onDone}>
+            Batal
+          </Button>
+        </div>
+      </form>
+    </Card>
   );
 }

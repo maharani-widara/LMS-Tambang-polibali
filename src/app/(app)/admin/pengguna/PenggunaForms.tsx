@@ -18,22 +18,43 @@ import {
 
 export function AngkatanForm() {
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   if (!open) return <Button size="sm" onClick={() => setOpen(true)}><Plus size={13} /> Angkatan Baru</Button>;
   return (
-    <form action={async (fd) => { await createAngkatan(fd); setOpen(false); }} className="flex items-center gap-2">
-      <input name="tahun" type="number" required placeholder="2026" className="input w-32" />
-      <Button type="submit" size="sm">Simpan</Button>
-      <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>Batal</Button>
-    </form>
+    <div className="space-y-1">
+      <form
+        action={async (fd) => {
+          const result = await createAngkatan(fd);
+          if (result?.error) { setError(result.error); return; }
+          setError(null);
+          setOpen(false);
+        }}
+        className="flex items-center gap-2"
+      >
+        <input name="tahun" type="number" required placeholder="2026" className="input w-32" />
+        <Button type="submit" size="sm">Simpan</Button>
+        <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>Batal</Button>
+      </form>
+      {error && <p className="text-xs text-clay">{error}</p>}
+    </div>
   );
 }
 
 export function MahasiswaManualForm({ angkatanOptions }: { angkatanOptions: { id: string; tahun: number }[] }) {
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   if (!open) return <Button size="sm" onClick={() => setOpen(true)}><Plus size={13} /> Tambah Mahasiswa</Button>;
   return (
     <Card className="p-4">
-      <form action={async (fd) => { await createMahasiswaManual(fd); setOpen(false); }} className="space-y-3">
+      <form
+        action={async (fd) => {
+          const result = await createMahasiswaManual(fd);
+          if (result?.error) { setError(result.error); return; }
+          setError(null);
+          setOpen(false);
+        }}
+        className="space-y-3"
+      >
         <div className="grid grid-cols-2 gap-3">
           <input name="nim" required placeholder="NIM" className="input" />
           <input name="namaLengkap" required placeholder="Nama Lengkap" className="input" />
@@ -49,6 +70,7 @@ export function MahasiswaManualForm({ angkatanOptions }: { angkatanOptions: { id
         </div>
         <input name="email" type="email" placeholder="Email (opsional, default NIM@student.polibali.ac.id)" className="input" />
         <p className="text-xs text-ink-soft">Kata sandi default = NIM.</p>
+        {error && <p className="text-xs text-clay">{error}</p>}
         <div className="flex gap-2">
           <Button type="submit" size="sm">Simpan</Button>
           <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>Batal</Button>
@@ -60,16 +82,26 @@ export function MahasiswaManualForm({ angkatanOptions }: { angkatanOptions: { id
 
 export function DosenManualForm() {
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   if (!open) return <Button size="sm" onClick={() => setOpen(true)}><Plus size={13} /> Tambah Dosen</Button>;
   return (
     <Card className="p-4">
-      <form action={async (fd) => { await createDosenManual(fd); setOpen(false); }} className="space-y-3">
+      <form
+        action={async (fd) => {
+          const result = await createDosenManual(fd);
+          if (result?.error) { setError(result.error); return; }
+          setError(null);
+          setOpen(false);
+        }}
+        className="space-y-3"
+      >
         <div className="grid grid-cols-2 gap-3">
           <input name="nip" required placeholder="NIP/NIDN" className="input" />
           <input name="namaLengkap" required placeholder="Nama Lengkap" className="input" />
         </div>
         <input name="email" type="email" placeholder="Email (opsional, default NIP@polibali.ac.id)" className="input" />
         <p className="text-xs text-ink-soft">Kata sandi default = NIP.</p>
+        {error && <p className="text-xs text-clay">{error}</p>}
         <div className="flex gap-2">
           <Button type="submit" size="sm">Simpan</Button>
           <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)}>Batal</Button>
@@ -125,30 +157,35 @@ export function MahasiswaRow({
         <td colSpan={5} className="px-4 py-3">
           <form
             action={async (fd) => {
-              await updateMahasiswa(m.id, fd);
+              const result = await updateMahasiswa(m.id, fd);
+              if (result?.error) { setError(result.error); return; }
+              setError(null);
               setEditing(false);
             }}
-            className="flex flex-wrap items-center gap-2"
+            className="space-y-2"
           >
-            <span className="font-mono text-xs text-ink-soft">{m.nim}</span>
-            <input name="namaLengkap" required defaultValue={m.namaLengkap} className="input flex-1 min-w-[160px]" />
-            <select name="angkatanId" required defaultValue={m.angkatanId} className="input w-32">
-              {angkatanOptions.map((a) => (
-                <option key={a.id} value={a.id}>{a.tahun}</option>
-              ))}
-            </select>
-            <input
-              name="semesterSaatIni"
-              type="number"
-              min={1}
-              max={6}
-              defaultValue={m.semesterSaatIni}
-              className="input w-20"
-              title="Semester saat ini"
-            />
-            <input name="noHp" defaultValue={m.noHp ?? ""} placeholder="No HP" className="input w-32" />
-            <Button type="submit" size="sm">Simpan</Button>
-            <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(false)}>Batal</Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs text-ink-soft">{m.nim}</span>
+              <input name="namaLengkap" required defaultValue={m.namaLengkap} className="input flex-1 min-w-[160px]" />
+              <select name="angkatanId" required defaultValue={m.angkatanId} className="input w-32">
+                {angkatanOptions.map((a) => (
+                  <option key={a.id} value={a.id}>{a.tahun}</option>
+                ))}
+              </select>
+              <input
+                name="semesterSaatIni"
+                type="number"
+                min={1}
+                max={6}
+                defaultValue={m.semesterSaatIni}
+                className="input w-20"
+                title="Semester saat ini"
+              />
+              <input name="noHp" defaultValue={m.noHp ?? ""} placeholder="No HP" className="input w-32" />
+              <Button type="submit" size="sm">Simpan</Button>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(false)}>Batal</Button>
+            </div>
+            {error && <p className="text-xs text-clay">{error}</p>}
           </form>
         </td>
       </tr>
@@ -178,11 +215,8 @@ export function MahasiswaRow({
                 return;
               setError(null);
               startTransition(async () => {
-                try {
-                  await deleteMahasiswa(m.id);
-                } catch (e) {
-                  setError(e instanceof Error ? e.message : "Gagal menghapus mahasiswa.");
-                }
+                const result = await deleteMahasiswa(m.id);
+                if (result?.error) setError(result.error);
               });
             }}
             className="rounded p-1 text-ink-soft hover:bg-clay/10 hover:text-clay"
@@ -218,16 +252,21 @@ export function DosenRow({ d }: { d: DosenRowData }) {
         <td colSpan={4} className="px-4 py-3">
           <form
             action={async (fd) => {
-              await updateDosen(d.id, fd);
+              const result = await updateDosen(d.id, fd);
+              if (result?.error) { setError(result.error); return; }
+              setError(null);
               setEditing(false);
             }}
-            className="flex flex-wrap items-center gap-2"
+            className="space-y-2"
           >
-            <span className="font-mono text-xs text-ink-soft">{d.nip}</span>
-            <input name="namaLengkap" required defaultValue={d.namaLengkap} className="input flex-1 min-w-[160px]" />
-            <input name="noHp" defaultValue={d.noHp ?? ""} placeholder="No HP" className="input w-32" />
-            <Button type="submit" size="sm">Simpan</Button>
-            <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(false)}>Batal</Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs text-ink-soft">{d.nip}</span>
+              <input name="namaLengkap" required defaultValue={d.namaLengkap} className="input flex-1 min-w-[160px]" />
+              <input name="noHp" defaultValue={d.noHp ?? ""} placeholder="No HP" className="input w-32" />
+              <Button type="submit" size="sm">Simpan</Button>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(false)}>Batal</Button>
+            </div>
+            {error && <p className="text-xs text-clay">{error}</p>}
           </form>
         </td>
       </tr>
@@ -251,11 +290,8 @@ export function DosenRow({ d }: { d: DosenRowData }) {
               if (!confirm(`Hapus permanen dosen ${d.namaLengkap} (${d.nip})?`)) return;
               setError(null);
               startTransition(async () => {
-                try {
-                  await deleteDosen(d.id);
-                } catch (e) {
-                  setError(e instanceof Error ? e.message : "Gagal menghapus dosen.");
-                }
+                const result = await deleteDosen(d.id);
+                if (result?.error) setError(result.error);
               });
             }}
             className="rounded p-1 text-ink-soft hover:bg-clay/10 hover:text-clay"
