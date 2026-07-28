@@ -14,6 +14,7 @@ export default async function ImportPage() {
       <ImportPanel type="mahasiswa" />
       <ImportPanel type="dosen" />
       <ImportPanel type="matakuliah" />
+      <ImportPanel type="cpl" />
     </div>
   );
 }

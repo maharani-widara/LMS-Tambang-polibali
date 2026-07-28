@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getKelasContext } from "@/lib/access";
+import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/Badge";
 import { CourseTabs } from "./CourseTabs";
+import { KelasAdminActions } from "./KelasAdminActions";
 
 export default async function CourseDetailLayout({
   children,
@@ -12,7 +14,11 @@ export default async function CourseDetailLayout({
   params: Promise<{ kelasId: string }>;
 }) {
   const { kelasId } = await params;
-  const { kelas, canEdit } = await getKelasContext(kelasId);
+  const { session, kelas, canEdit } = await getKelasContext(kelasId);
+  const isAdmin = session.user.role === "ADMIN";
+  const dosenOptions = isAdmin
+    ? await prisma.dosen.findMany({ orderBy: { namaLengkap: "asc" }, select: { id: true, namaLengkap: true, nip: true } })
+    : [];
 
   return (
     <div>
@@ -26,6 +32,19 @@ export default async function CourseDetailLayout({
         </span>
       </div>
       <h1 className="font-display mb-4 text-2xl font-semibold text-ink">{kelas.mataKuliah.nama}</h1>
+
+      <KelasAdminActions
+        kelasId={kelasId}
+        isAdmin={isAdmin}
+        canEdit={canEdit}
+        tahunAjaran={kelas.tahunAjaran}
+        semesterEnum={kelas.semesterEnum}
+        kapasitas={kelas.kapasitas}
+        dosenId={kelas.dosenId}
+        dosenOptions={dosenOptions}
+        namaMataKuliah={kelas.mataKuliah.nama}
+        kodeMataKuliah={kelas.mataKuliah.kode}
+      />
 
       <CourseTabs kelasId={kelasId} canEdit={canEdit} />
 

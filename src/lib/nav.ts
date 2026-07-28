@@ -12,6 +12,7 @@ import {
   Target,
   Activity,
   ClipboardList,
+  Library,
 } from "lucide-react";
 import type { Role } from "@/generated/prisma/enums";
 
@@ -87,6 +88,12 @@ export const navItems: NavItemDef[] = [
     href: "/admin/import",
     label: "Import Data",
     icon: UploadCloud,
+    roles: ["ADMIN"],
+  },
+  {
+    href: "/admin/matakuliah",
+    label: "Katalog Mata Kuliah",
+    icon: Library,
     roles: ["ADMIN"],
   },
   {

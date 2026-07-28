@@ -13,6 +13,7 @@ const LABELS: Record<ImportType, string> = {
   mahasiswa: "Mahasiswa",
   dosen: "Dosen",
   matakuliah: "Mata Kuliah",
+  cpl: "CPL Prodi",
 };
 
 export function ImportPanel({ type }: { type: ImportType }) {

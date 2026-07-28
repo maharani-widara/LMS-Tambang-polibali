@@ -53,6 +53,7 @@ Semua halaman memakai **sidebar** di sisi kiri. Menu yang muncul berbeda per per
 | Profil Saya | – | – | ✓ | ✓ |
 | Pengguna & Angkatan | ✓ | – | – | – |
 | Import Data | ✓ | – | – | – |
+| Katalog Mata Kuliah | ✓ | – | – | – |
 | CPL Prodi | ✓ | ✓ | – | – |
 
 ---
@@ -113,6 +114,24 @@ Cocok untuk mendaftarkan satu angkatan sekaligus.
 > Pastikan **Angkatan** pada file sudah ada di sistem (buat dulu di menu
 > Pengguna & Angkatan bila belum).
 
+#### c. Mengubah data / menghapus mahasiswa
+
+Pada tabel **MAHASISWA** di menu **Pengguna & Angkatan**, kolom paling kanan
+berisi tiga aksi per baris:
+
+- **Ikon pensil (Ubah)** — mengubah Nama Lengkap, Angkatan, Semester Saat Ini,
+  dan No HP. Klik **Simpan** untuk menerapkan.
+- **Badge Aktif/Nonaktif** — klik untuk beralih status. Mahasiswa **Nonaktif**
+  tidak bisa login, tapi seluruh riwayat akademiknya (nilai, presensi,
+  submission) **tetap tersimpan**. Ini cara yang disarankan untuk mahasiswa
+  yang lulus/keluar/cuti tapi datanya masih ingin diarsipkan.
+- **Ikon tempat sampah (Hapus)** — menghapus **permanen** akun beserta seluruh
+  riwayat akademiknya (nilai, presensi, submission tugas, hasil kuis, dll).
+  Aplikasi akan meminta konfirmasi karena aksi ini **tidak bisa dibatalkan**.
+  Gunakan ini hanya untuk data yang memang salah input/duplikat — untuk
+  mahasiswa tidak aktif yang riwayatnya masih diperlukan, pakai status
+  **Nonaktif**, bukan Hapus.
+
 ### 3. Menambah Dosen
 
 #### a. Satu per satu (manual)
@@ -131,6 +150,14 @@ Cocok untuk mendaftarkan satu angkatan sekaligus.
 2. Klik **Unduh Template**. Kolom: `NIP, Nama Lengkap, Email, No HP`.
 3. Isi, lalu **Unggah & Pratinjau** → **Simpan N Baris Valid** (sama seperti alur
    import mahasiswa).
+
+#### c. Mengubah data / menghapus dosen
+
+Sama seperti tabel mahasiswa, tabel **DOSEN** punya ikon **Ubah** (nama, No HP)
+dan **Hapus** (permanen) per baris. Dosen yang **masih mengampu kelas, menjadi
+dosen pembimbing akademik, atau membimbing TA/PKL** tidak bisa dihapus — sistem
+akan menampilkan pesan agar Anda memindahkan tanggung jawab tersebut ke dosen
+lain terlebih dahulu (mis. lewat **Edit Kelas**, lihat bagian 4).
 
 ### 4. Menambah Mata Kuliah / Kelas
 
@@ -160,16 +187,63 @@ berjalan pada tahun ajaran & dosen tertentu).
 > Import mata kuliah hanya membuat **katalog mata kuliah**. Untuk menjalankan
 > kelas (dengan dosen & tahun ajaran), tetap gunakan **+ Buat Kelas**.
 
-### 5. Menonaktifkan / Mengaktifkan Akun
+#### c. Mengelola katalog Mata Kuliah (ubah/hapus)
+
+1. Buka menu **Katalog Mata Kuliah**.
+2. Tabel menampilkan semua mata kuliah beserta jumlah **kelas berjalan** untuk
+   masing-masing. Anda bisa **+ Tambah Mata Kuliah** langsung dari sini (tanpa
+   harus lewat Buat Kelas), atau klik ikon **pensil** untuk mengubah Kode/Nama/
+   SKS/Semester.
+3. Klik ikon **tempat sampah** untuk menghapus mata kuliah dari katalog. Bila
+   mata kuliah tersebut **masih punya kelas berjalan**, sistem menolak dan
+   meminta Anda menghapus kelasnya dulu (lihat bagian d).
+
+#### d. Mengubah / menghapus Kelas yang berjalan
+
+Untuk menghapus kelas contoh/dummy, atau kelas yang salah dibuat:
+
+1. Buka mata kuliahnya lewat menu **Mata Kuliah**, klik kelas yang dimaksud.
+2. Di halaman detail kelas, klik **Edit Kelas** untuk mengubah Tahun Ajaran,
+   Semester Berjalan, Kapasitas, atau (khusus Admin) memindahkan **Dosen
+   Pengampu** ke dosen lain.
+3. Klik **Hapus Kelas** untuk menghapus permanen kelas beserta seluruh isinya
+   (materi, tugas, kuis, presensi, forum, nilai, peserta, pemetaan CPMK).
+   Aplikasi meminta konfirmasi karena aksi ini **tidak bisa dibatalkan** — data
+   mata kuliah induknya di katalog **tidak ikut terhapus**, hanya kelasnya.
+
+> Tombol **Hapus Kelas** hanya tampil untuk Admin. Tombol **Edit Kelas** juga
+> tersedia untuk dosen pengampu kelas tersebut.
+
+### 5. Status Mahasiswa/Dosen: Nonaktif vs Hapus Permanen
 
 1. Buka **Pengguna & Angkatan**.
-2. Pada kolom **Status** di tabel mahasiswa/dosen, klik badge **Aktif** /
-   **Nonaktif** untuk beralih. Akun nonaktif tidak bisa login.
+2. Pada kolom Status di tabel mahasiswa/dosen, klik badge **Aktif** /
+   **Nonaktif** untuk beralih. Akun nonaktif tidak bisa login, namun riwayat
+   akademiknya tetap tersimpan — ini pilihan yang tepat untuk mahasiswa/dosen
+   yang sudah tidak aktif tapi datanya masih ingin diarsipkan.
+3. Untuk menghapus data secara permanen (bukan sekadar menonaktifkan), gunakan
+   ikon **Hapus** di baris yang sama — lihat bagian 2c dan 3c di atas untuk
+   detail dan peringatannya.
 
 ### 6. Mengelola CPL Prodi
 
+#### a. Satu per satu (manual)
+
 1. Buka menu **CPL Prodi**.
-2. Tambah / ubah butir CPL (kode & deskripsi) melalui formulir, lalu **Simpan**.
+2. Klik **+ Tambah CPL**, isi **Kode** (mis. `CPL-1`) dan **Deskripsi**, lalu
+   **Simpan**.
+3. Untuk mengubah, klik ikon **pensil** pada baris CPL yang dimaksud, ubah
+   teksnya, lalu **Simpan**. Untuk menghapus, klik ikon **tempat sampah**
+   (pemetaan CPMK ke CPL tersebut di semua kelas ikut terhapus — konfirmasi
+   akan mengingatkan ini).
+
+#### b. Import massal
+
+1. Buka menu **Import Data** → panel **CPL Prodi**.
+2. Klik **Unduh Template**. Kolom: `Kode, Deskripsi`.
+3. Isi, lalu **Unggah & Pratinjau** → **Simpan N Baris Valid**. Meng-upload
+   ulang kode CPL yang sudah ada akan **memperbarui** deskripsinya (bukan
+   membuat duplikat), sehingga aman dijalankan berkali-kali.
 
 > CPL prodi dipetakan ke CPMK di tiap kelas (dilakukan dosen di tab **CPMK**),
 > dan capaiannya dihitung otomatis di menu **Nilai & CPL**.
