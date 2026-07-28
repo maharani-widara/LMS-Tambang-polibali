@@ -36,6 +36,7 @@ export function KelasAdminActions({
   const [editing, setEditing] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
 
   if (!canEdit) return null;
 
@@ -44,42 +45,47 @@ export function KelasAdminActions({
       <Card className="mb-4 p-4">
         <form
           action={async (fd) => {
-            await updateKelas(kelasId, fd);
+            const result = await updateKelas(kelasId, fd);
+            if (result?.error) { setEditError(result.error); return; }
+            setEditError(null);
             setEditing(false);
           }}
-          className="flex flex-wrap items-end gap-3"
+          className="space-y-2"
         >
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-ink-soft">Tahun Ajaran</span>
-            <input name="tahunAjaran" required defaultValue={tahunAjaran} className="input w-32" />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-ink-soft">Semester Berjalan</span>
-            <select name="semesterEnum" defaultValue={semesterEnum} className="input">
-              <option value="Ganjil">Ganjil</option>
-              <option value="Genap">Genap</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-ink-soft">Kapasitas</span>
-            <input name="kapasitas" type="number" min={1} defaultValue={kapasitas} className="input w-24" />
-          </label>
-          {isAdmin && (
+          <div className="flex flex-wrap items-end gap-3">
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-ink-soft">Dosen Pengampu</span>
-              <select name="dosenId" defaultValue={dosenId} className="input">
-                {dosenOptions.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.namaLengkap} ({d.nip})
-                  </option>
-                ))}
+              <span className="mb-1 block text-xs font-medium text-ink-soft">Tahun Ajaran</span>
+              <input name="tahunAjaran" required defaultValue={tahunAjaran} className="input w-32" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-ink-soft">Semester Berjalan</span>
+              <select name="semesterEnum" defaultValue={semesterEnum} className="input">
+                <option value="Ganjil">Ganjil</option>
+                <option value="Genap">Genap</option>
               </select>
             </label>
-          )}
-          <Button type="submit" size="sm">Simpan</Button>
-          <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(false)}>
-            Batal
-          </Button>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-ink-soft">Kapasitas</span>
+              <input name="kapasitas" type="number" min={1} defaultValue={kapasitas} className="input w-24" />
+            </label>
+            {isAdmin && (
+              <label className="block">
+                <span className="mb-1 block text-xs font-medium text-ink-soft">Dosen Pengampu</span>
+                <select name="dosenId" defaultValue={dosenId} className="input">
+                  {dosenOptions.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.namaLengkap} ({d.nip})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <Button type="submit" size="sm">Simpan</Button>
+            <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(false)}>
+              Batal
+            </Button>
+          </div>
+          {editError && <p className="text-xs text-clay">{editError}</p>}
         </form>
       </Card>
     );
@@ -104,12 +110,9 @@ export function KelasAdminActions({
               return;
             setError(null);
             startTransition(async () => {
-              try {
-                await deleteKelas(kelasId);
-                router.push("/courses");
-              } catch (e) {
-                setError(e instanceof Error ? e.message : "Gagal menghapus kelas.");
-              }
+              const result = await deleteKelas(kelasId);
+              if (result?.error) { setError(result.error); return; }
+              router.push("/courses");
             });
           }}
         >
